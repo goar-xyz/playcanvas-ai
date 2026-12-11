@@ -1,0 +1,6 @@
+{
+  "name": "PlayCanvas Atelier",
+  "description": "110 flagship playable 3D games and live interactive design templates built with PlayCanvas Engine for web and mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "PrivateUserInfo": {
+      "title": "Private User Info",
+      "description": "Owner-only private account metadata including verified email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "PublicGamerProfile": {
+      "title": "Public Gamer Profile",
+      "description": "Publicly readable creator identity without private PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gamerTag": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9_]{3,20}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]{1,32}$"
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "gamesPublished": {
+          "type": "number"
+        },
+        "totalLikes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "gamerTag",
+        "displayName",
+        "avatarId",
+        "photoUrl",
+        "bio",
+        "gamesPublished",
+        "totalLikes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GamerTagLock": {
+      "title": "Gamer Tag Lock",
+      "description": "Atomic uniqueness lock reserving a lowercase @gamerTag to one user.",
+      "type": "object",
+      "properties": {
+        "tagLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9_]{3,20}$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tagLower", "uid", "createdAt"]
+    },
+    "CommunityGame": {
+      "title": "Community Game",
+      "description": "Published AI-generated Quick or Pro playable game in the public social feed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["quick", "pro"]
+        },
+        "engineId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "engineName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "dimension": {
+          "type": "string",
+          "enum": ["3D", "2D", "Interactive"]
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorTag": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9_]{3,20}$"
+        },
+        "authorAvatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]{1,32}$"
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "accentHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "audioMood": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "avatarPreset": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "modelProvider": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "quickConfig": {
+          "type": "object"
+        },
+        "proHtmlCode": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "playsCount": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "prompt",
+        "mode",
+        "engineId",
+        "engineName",
+        "dimension",
+        "authorUid",
+        "authorTag",
+        "authorAvatar",
+        "coverUrl",
+        "accentHex",
+        "audioMood",
+        "avatarPreset",
+        "modelProvider",
+        "quickConfig",
+        "proHtmlCode",
+        "likesCount",
+        "playsCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameLike": {
+      "title": "Game Like",
+      "description": "Atomic per-user like marker under a community game.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "gameId", "createdAt"]
+    },
+    "UserLikedGame": {
+      "title": "User Liked Game",
+      "description": "Owner-scoped index of games liked by the user for fast single-query hydration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "gameId", "gameTitle", "createdAt"]
+    },
+    "PlayerScore": {
+      "title": "Player Score",
+      "description": "Per-user cloud high score and star progression for any studio or community game.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "plays": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "gameId", "title", "bestScore", "stars", "plays", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateUserInfo" },
+      "description": "Owner-only private user account details containing email PII."
+    },
+    "/users/{userId}/public/{docId}": {
+      "schema": { "$ref": "#/entities/PublicGamerProfile" },
+      "description": "Publicly readable gamer profile storing @gamerTag and avatar."
+    },
+    "/gamerTags/{tagLower}": {
+      "schema": { "$ref": "#/entities/GamerTagLock" },
+      "description": "Global atomic uniqueness lock for lowercase @gamerTag handles."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/CommunityGame" },
+      "description": "Community-created Quick and Pro playable games."
+    },
+    "/games/{gameId}/likes/{likeUid}": {
+      "schema": { "$ref": "#/entities/GameLike" },
+      "description": "Atomic per-user like records synced with parent game likesCount."
+    },
+    "/users/{userId}/likedGames/{gameId}": {
+      "schema": { "$ref": "#/entities/UserLikedGame" },
+      "description": "Owner-scoped index of games liked by the user."
+    },
+    "/users/{userId}/scores/{gameId}": {
+      "schema": { "$ref": "#/entities/PlayerScore" },
+      "description": "Owner-scoped cloud high scores and star records."
+    }
+  }
+}

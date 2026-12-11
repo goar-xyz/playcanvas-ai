@@ -1,0 +1,388 @@
+# PlayCanvas Engine
+
+> The PlayCanvas Engine is an open-source JavaScript 3D engine that renders with WebGL2 or WebGPU. It is published as `playcanvas` on npm, with TypeScript declarations, and runs every PlayCanvas product. This index describes Engine 2.24.3.
+
+Use this index to write code against the engine directly. React, Web Components and Editor projects run on the same engine, so the features covered here (entities and components, scripts, graphics, Gaussian splats, physics, animation, XR, user interface and assets) apply to them too. How each surface expresses them is in its own index: [React](https://developer.playcanvas.com/user-manual/react/llms.txt), [Web Components](https://developer.playcanvas.com/user-manual/web-components/llms.txt) and [Editor](https://developer.playcanvas.com/user-manual/editor/llms.txt).
+
+## Rules
+
+- **Create the app with [`AppBase`](https://api.playcanvas.com/engine/classes/AppBase.md)**, whose page and [Using the Engine Standalone](https://developer.playcanvas.com/user-manual/engine/standalone.md) show the setup. Set every input device the app reads in its `AppOptions`, or it stays `null`: `mouse = new Mouse(canvas)`, `keyboard = new Keyboard(window)`, `touch = new TouchDevice(canvas)`, and `elementInput = new ElementInput(canvas)` for user interface elements. Some of the manual's examples still use `Application`, a subclass that registers everything and is expected to be deprecated.
+- **WebGL1 is not supported.**
+- **Build the scene from entities and components**: `const box = new Entity('box'); box.addComponent('render', { type: 'box' }); app.root.addChild(box);`. Meshes use the `render` component, as the `model` component is deprecated.
+- **Y is up**, and cameras and `entity.forward` point along −Z.
+- **Load assets before using them.** A GLB is a `container` asset: create it with `new Asset('robot', 'container', { url })`, load it with an `AssetListLoader` (`await new Promise(resolve => loader.load(resolve))`) or `app.assets.load`, then add `asset.resource.instantiateRenderEntity()` to the scene. A Gaussian splat is a `gsplat` asset, rendered by the `gsplat` component.
+- **Add behavior as `Script` classes**: `entity.addComponent('script'); entity.script.create(Rotator, { properties: { speed: 2 } })`. Code that belongs to no entity can listen to `app.on('update', (dt) => { ... })`.
+- **Reuse the production scripts** in `playcanvas/scripts/esm/` before writing your own, for example `import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs'`.
+- **Physics needs ammo.js.** Configure it with `WasmModule.setConfig('Ammo', ...)` and wait for `WasmModule.getInstance('Ammo', ...)` before creating the application.
+- **Colors are linear.** Color textures must be sRGB: give texture assets an sRGB encoding, and create textures in an sRGB pixel format such as `PIXELFORMAT_SRGBA8`. A material's emissive color defaults to black and tints its emissive map, so set it to white when you assign a map.
+- **For post-processing, use CameraFrame**, which provides bloom, SSAO, TAA, depth of field and color grading. The script-based post effects are legacy.
+- **Code written for Engine 1 often breaks in Engine 2.** In particular:
+    - Tone mapping and gamma are set per camera (`toneMapping` and `gammaCorrection`), not on the scene.
+    - Fog settings are properties of `scene.fog`: `type`, `color`, `start`, `end` and `density`.
+    - To render to a texture, set the camera's `renderTarget`, as layers no longer have one.
+    - `BasicMaterial` and `AudioSourceComponent` are gone: use `StandardMaterial` and the `sound` component. Custom shaders use `ShaderMaterial`.
+
+## Setting up
+
+- [Using the Engine Standalone](https://developer.playcanvas.com/user-manual/engine/standalone.md): Setting up an `AppBase` project with Vite and npm, or without a build step using an import map and the CDN build, and registering the component systems and resource handlers it uses.
+- [Bundle Size and Tree Shaking](https://developer.playcanvas.com/user-manual/engine/bundle-size.md): Every component system, resource handler and other `AppOptions` property, what each one is for and what else it needs, so that a build tool bundles only what the application registers.
+- [Start with create-playcanvas](https://developer.playcanvas.com/user-manual/getting-started/start-with-create-playcanvas.md): `npm create playcanvas@latest my-app -- -f engine` creates a runnable Vite and TypeScript project, with PlayCanvas Skills for coding agents.
+- [Snapchat Web Lens starter](https://developer.playcanvas.com/user-manual/getting-started/start-with-create-playcanvas.md#snapchat-web-lens-starter): A portrait game set up for Snapchat Web Lenses, with the Web Lens API wired up and `npm run package` to check and zip the build.
+- [Developing with AI](https://developer.playcanvas.com/user-manual/engine/developing-with-ai.md): Setting up a coding agent on an Engine project and verifying its changes in a browser.
+- [Engine Migrations](https://developer.playcanvas.com/user-manual/engine/migrations.md): The breaking changes of each major release. Read it before using an API you remember from Engine 1.
+- [Supported Browsers](https://developer.playcanvas.com/user-manual/engine/supported-browsers.md): Minimum browser versions for WebGL2 and WebGPU.
+- [Running the Engine in Node.js](https://developer.playcanvas.com/user-manual/engine/running-in-node.md): Running the engine on a server for multiplayer, asset processing or unit tests.
+
+## Add-on libraries
+
+- [Add-on Libraries](https://developer.playcanvas.com/user-manual/engine/libraries.md): Libraries used alongside the engine, what each one adds and who maintains it.
+- [Spine](https://developer.playcanvas.com/user-manual/engine/libraries/spine.md): Playing 2D skeletal animations from the Spine editor with the playcanvas-spine plugin: plugin versions, texture sRGB settings, binary skeletons, animation state, colors, physics and layers.
+- [3D Tiles](https://developer.playcanvas.com/user-manual/engine/libraries/3d-tiles.md): Streaming 3D Tiles tilesets with the PlayCanvas renderer of 3DTilesRendererJS: setup, error target and memory budget, Draco and KTX2 decoders, adjusting loaded tiles, plugins and limitations.
+- [Tween](https://developer.playcanvas.com/user-manual/engine/libraries/tween.md): Animating entity transforms and other values over time with playcanvas-tween: its UMD and ESM builds, chaining, looping, yoyo, callbacks and easing curves.
+- [loaders.gl](https://developer.playcanvas.com/user-manual/engine/libraries/loaders-gl.md): Parsing data formats the engine does not load itself with loaders.gl, and building engine meshes from the parsed arrays.
+
+## Entities and components
+
+- [Entity Component System](https://developer.playcanvas.com/user-manual/ecs.md): How a scene is built from entities, the components that give them abilities and the systems that run them, on every surface.
+- [Entities](https://developer.playcanvas.com/user-manual/ecs/entities.md): Creating, naming, tagging, enabling, destroying and copying entities, with clone() and templates.
+- [Components](https://developer.playcanvas.com/user-manual/ecs/components.md): The built-in components and their names on each surface; adding, changing, disabling and removing them; scripts and component systems.
+- [Hierarchy and Transforms](https://developer.playcanvas.com/user-manual/ecs/hierarchy-and-transformations.md): The coordinate system, local and world space, moving and rotating, parenting and scale.
+- [Finding Entities](https://developer.playcanvas.com/user-manual/ecs/searching-the-hierarchy.md): Looking entities up by name, path, tag, component, script or a test of your own.
+
+## Scripting
+
+- [ESM Scripts](https://developer.playcanvas.com/user-manual/scripting/esm-scripts.md): The current script format: classes that extend `Script`, with static imports.
+- [Script Lifecycle](https://developer.playcanvas.com/user-manual/scripting/script-lifecycle.md): When `initialize`, `postInitialize`, `update`, `postUpdate` and `destroy` run.
+- [ESM Script Attributes](https://developer.playcanvas.com/user-manual/scripting/script-attributes/esm.md): The complete reference for ESM script attributes: every type, the JSDoc tags that declare them, and conditional visibility.
+- [Calling the Engine API](https://developer.playcanvas.com/user-manual/scripting/engine-api.md): The engine classes and patterns scripts use most, for entities, transforms, input, assets and physics.
+- [Events](https://developer.playcanvas.com/user-manual/scripting/events.md): Communicating between scripts with `on`, `once`, `off` and `fire`.
+- [Application Lifecycle](https://developer.playcanvas.com/user-manual/scripting/application-lifecycle.md): The order in which an application initializes and runs its update loop.
+- [Migration Guide](https://developer.playcanvas.com/user-manual/scripting/migration-guide.md): Converting classic scripts to ESM scripts step by step.
+- [Debugging](https://developer.playcanvas.com/user-manual/debugging.md): Finding bugs with logging, the browser's developer tools, the Inspector and debug drawing.
+- [Inspector](https://developer.playcanvas.com/user-manual/debugging/inspector.md): A debug panel for the running application: its entities, cameras, assets, frame graph, GPU resources and scripts, and stepping through the draws of a frame.
+
+## Assets
+
+- [Asset Registry](https://developer.playcanvas.com/user-manual/assets/asset-registry.md): Finding, loading and managing assets at runtime through `app.assets`.
+- [Loading and Unloading](https://developer.playcanvas.com/user-manual/assets/loading-unloading.md): Loading assets on demand and unloading them to free memory.
+- [Supported Formats](https://developer.playcanvas.com/user-manual/assets/supported-formats.md): The file formats the engine loads for models, textures, audio, fonts and other asset types.
+- [Custom Asset Parsers](https://developer.playcanvas.com/user-manual/assets/custom-parsers.md): Registering parsers to load new formats or to override the built-in ones.
+- [Building Models](https://developer.playcanvas.com/user-manual/assets/models/building.md): Preparing models in Blender, Maya or 3ds Max, with GLB as the recommended format.
+
+## Graphics
+
+- [Graphics](https://developer.playcanvas.com/user-manual/graphics.md): The rendering features: WebGL2 and WebGPU backends, PBR, lighting, HDR and post effects.
+
+### Cameras
+
+- [Cameras](https://developer.playcanvas.com/user-manual/graphics/cameras.md): Creating cameras, with projection, tone mapping, multiple cameras, camera controls and coordinate conversion.
+- [Camera Controls](https://developer.playcanvas.com/user-manual/graphics/cameras/camera-controls.md): Orbit, fly and pan navigation from the ready-made camera-controls script, with mouse, touch and gamepad input.
+- [Tone Mapping & Exposure](https://developer.playcanvas.com/user-manual/graphics/cameras/tone-mapping.md): Per-camera tone mapping and gamma, and physically based exposure.
+- [Multiple Cameras](https://developer.playcanvas.com/user-manual/graphics/cameras/multiple-cameras.md): Split screen, overlays and other compositions with priorities, viewports, layers and render targets.
+- [Screen and World Coordinates](https://developer.playcanvas.com/user-manual/graphics/cameras/screen-and-world.md): Converting between screen and world positions with `screenToWorld` and `worldToScreen`.
+- [Scene Picker](https://developer.playcanvas.com/user-manual/graphics/cameras/scene-picker.md): Selecting the meshes and splats under a screen position with the `Picker` API.
+
+### Meshes
+
+- [Meshes](https://developer.playcanvas.com/user-manual/graphics/meshes.md): What a `Mesh` holds, where meshes come from, and how they are shared.
+- [Creating Meshes](https://developer.playcanvas.com/user-manual/graphics/meshes/creating-meshes.md): Building meshes from geometry classes, vertex data or vertex buffers, and updating them every frame.
+- [Mesh Instances](https://developer.playcanvas.com/user-manual/graphics/meshes/mesh-instances.md): Creating, sharing and destroying mesh instances, rendering them through a render component or a layer, and their settings: visibility, culling, shadows, sort order, render style and shader parameters.
+- [Compressed Meshes](https://developer.playcanvas.com/user-manual/graphics/meshes/compressed-meshes.md): Loading Draco and meshopt compressed GLBs with `dracoInitialize` and `meshoptInitialize`, and choosing between them.
+
+### Lighting and materials
+
+- [Lights](https://developer.playcanvas.com/user-manual/graphics/lighting/lights.md): Directional, omni and spot lights, with shadows and cookies.
+- [Shadows](https://developer.playcanvas.com/user-manual/graphics/lighting/shadows.md): Shadow types (PCF, VSM and PCSS), tuning them with cascades, resolution and bias, and fitting a directional light's shadow to a box with shadow bounds.
+- [Clustered Lighting](https://developer.playcanvas.com/user-manual/graphics/lighting/clustered-lighting.md): How many omni and spot lights, with shadows and cookies, stay affordable on the GPU.
+- [Runtime Lightmaps](https://developer.playcanvas.com/user-manual/graphics/lighting/runtime-lightmaps.md): Baking lightmaps at runtime and mixing baked with dynamic lights.
+- [Physically Based Rendering](https://developer.playcanvas.com/user-manual/graphics/physical-rendering.md): PBR fundamentals: diffuse and specular, energy conservation and metalness.
+- [Physical Materials](https://developer.playcanvas.com/user-manual/graphics/physical-rendering/physical-materials.md): The maps and parameters of physical materials in the metalness and specular workflows.
+- [Image Based Lighting](https://developer.playcanvas.com/user-manual/graphics/physical-rendering/image-based-lighting.md): Lighting with HDR environment maps, prefiltered for roughness.
+- [Transparency](https://developer.playcanvas.com/user-manual/graphics/transparency.md): Alpha blending, alpha test, opacity dithering and alpha to coverage, and when to use each.
+- [Linear Workflow](https://developer.playcanvas.com/user-manual/graphics/linear-workflow.md): Linear shading, sRGB inputs, and LDR versus HDR output.
+- [Textures](https://developer.playcanvas.com/user-manual/graphics/linear-workflow/textures.md): Marking color textures as sRGB, in assets and in code.
+
+### Shaders
+
+- [Shaders](https://developer.playcanvas.com/user-manual/graphics/shaders.md): Writing a `ShaderMaterial` with paired GLSL and WGSL, and fitting it into the engine's shader system.
+- [GLSL Specifics](https://developer.playcanvas.com/user-manual/graphics/shaders/glsl-specifics.md): Declaring attributes, uniforms and varyings so the engine can bind them and transpile the shader to WGSL.
+- [WGSL Specifics](https://developer.playcanvas.com/user-manual/graphics/shaders/wgsl-specifics.md): WGSL rules that affect PlayCanvas shaders, such as derivatives and uniform control flow.
+- [Shader Preprocessor](https://developer.playcanvas.com/user-manual/graphics/shaders/preprocessor.md): Defines, includes and conditionals in GLSL, WGSL and compute shaders.
+- [Compute Shaders](https://developer.playcanvas.com/user-manual/graphics/shaders/compute-shaders.md): WebGPU-only compute shaders: device checks, resource declarations and dispatch.
+- [Shader Chunk Migrations](https://developer.playcanvas.com/user-manual/graphics/shaders/migrations.md): Shader chunk changes in each release, for code that overrides chunks.
+
+### Post-processing and rendering
+
+- [Modern Post Processing](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe.md): The CameraFrame HDR stack: volumetric fog, bloom, SSAO, TAA, depth of field, color enhancement and grading.
+- [Auto Exposure](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/auto-exposure.md): The CameraFrame auto exposure: metering, adaptation speeds and limits, cuts, and reading the exposure back.
+- [Lens Flare](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/lens-flare.md): CameraFrame lens flares: shape libraries, flare looks, following lights, occlusion and fading.
+- [Dynamic Sky](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/dynamic-sky.md): A CameraFrame day and night sky with clouds, lighting the scene and keeping the sun light in sync.
+- [Custom Effects](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/custom-effects.md): Writing CameraFrame effects with CameraFrameEffect: compose slots, the shader chunk, parameters and effect scripts.
+- [Effects with Passes](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/effect-passes.md): CameraFrame effects owning frame passes: stages, frame resources, rebuilding passes and resolving the scene.
+- [Layers](https://developer.playcanvas.com/user-manual/graphics/layers.md): Controlling render order and visibility with layers and the layer composition.
+- [Render Targets](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/render-targets.md): Rendering into an offscreen texture and using the result in the scene.
+- [Frame Graph](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph.md): How a frame renders as logical passes in physical render and compute passes, and the engine's frame passes: adding passes to a camera, render passes, shader quad passes, rendering the scene into a texture, and compute passes.
+- [Hardware Instancing](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/hardware-instancing.md): Drawing many copies of a mesh at once: instance buffer formats, mesh instance setup and shader chunks.
+- [Batching](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/batching.md): Merging mesh instances into batch groups to reduce draw calls.
+- [Particles](https://developer.playcanvas.com/user-manual/graphics/particles.md): Particle systems, starting them from scripts, and soft particles.
+- [Debug Drawing](https://developer.playcanvas.com/user-manual/graphics/debug-drawing.md): Drawing lines and wireframe shapes for a single frame to see what a scene is doing.
+- [Wide Lines](https://developer.playcanvas.com/user-manual/graphics/wide-lines.md): Thick lines with caps, joins, dashes and gradients, for paths and annotations.
+
+## Gaussian splats
+
+- [Gaussian Splatting](https://developer.playcanvas.com/user-manual/gaussian-splatting.md): Capturing, viewing, editing and building apps with 3D Gaussian splats.
+- [Splat File Formats](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats.md): Choosing between PLY, SOG, Streamed SOG, GLB and SPZ for editing or for web delivery.
+- [Using the Engine API](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/your-first-app/engine.md): A first splat app: loading a `gsplat` asset, adding camera controls and rendering it.
+- [Streamed SOG](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/lod-streaming.md): Streaming large splat scenes with levels of detail.
+- [Performance](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/performance.md): Splat counts, fill rate, scene settings and streaming budgets.
+- [Picking](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/picking.md): Picking splats with the `Picker`, including world positions from depth.
+- [Custom Shaders](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/custom-shaders.md): Changing how splats render with vertex and fragment shader chunks.
+- [Tonemapping and Exposure](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/tonemapping.md): How tone mapping, exposure and fog affect splats, and how to opt splats out.
+- [Anti-Aliasing](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/anti-aliasing.md): Rendering splats trained with anti-aliasing, detected from the file or set per resource.
+- [Shadows](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/shadows.md): Casting shadows from splats onto meshes.
+- [Relighting](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/relighting.md): Relighting a splat scene with standard lights through a proxy mesh.
+- [Render on Demand](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/render-on-demand.md): Rendering only when something changes, while streaming continues in the background.
+- [Splat Rendering Architecture](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture.md): How the engine renders splats: the work buffer, global sorting and the renderers.
+- [Procedural Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/procedural-splats.md): Generating splats on the CPU or GPU with a `GSplatContainer`.
+- [SuperSplat](https://developer.playcanvas.com/user-manual/supersplat/llms.txt): The index for cleaning up, editing and publishing splats.
+- [SplatTransform](https://developer.playcanvas.com/user-manual/splat-transform/llms.txt): The index for converting, compressing and generating LODs for splat files.
+
+## Physics
+
+- [Physics](https://developer.playcanvas.com/user-manual/physics.md): Rigid bodies, collision shapes, motion, collision events, triggers, ray casts and joints, on every surface.
+- [Getting Started](https://developer.playcanvas.com/user-manual/physics/physics-basics.md): Loading ammo.js in an engine-only app or on another surface, gravity, units and how the simulation steps.
+- [Rigid Bodies](https://developer.playcanvas.com/user-manual/physics/rigid-bodies.md): Static, dynamic and kinematic bodies: mass, friction, restitution, damping, sleeping, teleporting and collision groups.
+- [Collision Shapes](https://developer.playcanvas.com/user-manual/physics/collision-shapes.md): Box, sphere, capsule, cylinder, cone, mesh and compound shapes, their offsets, and how scale applies.
+- [Moving Bodies](https://developer.playcanvas.com/user-manual/physics/forces-and-impulses.md): Moving dynamic bodies with forces, impulses, torque and velocity, and kinematic bodies through their transform.
+- [Collision Events](https://developer.playcanvas.com/user-manual/physics/collision-events.md): The `contact`, `collisionstart` and `collisionend` events, with contact points and impulses.
+- [Trigger Volumes](https://developer.playcanvas.com/user-manual/physics/trigger-volumes.md): Detecting bodies entering and leaving a region with `triggerenter` and `triggerleave`.
+- [Ray Casting](https://developer.playcanvas.com/user-manual/physics/ray-casting.md): `raycastFirst` and `raycastAll`, filtering hits, and picking entities under the pointer.
+- [Joints](https://developer.playcanvas.com/user-manual/physics/joints.md): Fixed, ball, hinge, slider and 6DoF joints with limits, motors, springs and breaking, using the joint component (in alpha).
+
+## Animation
+
+- [Animation](https://developer.playcanvas.com/user-manual/animation.md): How the anim component plays clips with states, state graphs, blend trees, layers, masks and events, and how each surface sets it up.
+- [Playing Animations](https://developer.playcanvas.com/user-manual/animation/playing-animations.md): Adding the anim component, playing and cross-fading clips by name, speed, pausing, looping, and telling when a clip has finished.
+- [Animation Clips](https://developer.playcanvas.com/user-manual/animation/clips.md): Clips in GLB and FBX files, animation-only files, how curves bind to nodes by path, and building clips from keyframes with AnimTrack, AnimCurve and AnimData.
+- [State Graphs](https://developer.playcanvas.com/user-manual/animation/state-graphs.md): States, the START, END and ANY states, transitions with durations, exit times, conditions and priorities, parameters and triggers, built in the Editor or loaded with loadStateGraph.
+- [Blend Trees](https://developer.playcanvas.com/user-manual/animation/blend-trees.md): 1D, 2D Cartesian, 2D Directional and Direct blend trees, State.Child clip paths, and keeping clips in step with syncAnimations.
+- [Layers and Masks](https://developer.playcanvas.com/user-manual/animation/layers-and-masks.md): Several state machines on one model, overwrite and additive blending by weight, blendToWeight, normalizeWeights, and masks that limit a layer to part of a hierarchy.
+- [Animation Events](https://developer.playcanvas.com/user-manual/animation/events.md): Adding named events to clips in the Editor or with AnimEvents, listening for them on the anim component, and when they fire.
+
+## Audio
+
+- [Audio](https://developer.playcanvas.com/user-manual/audio.md): How sound works: audio assets, the sound component and its slots, sound instances, the audio listener and master volume, on every surface.
+- [Getting Started](https://developer.playcanvas.com/user-manual/audio/getting-started.md): The `SoundManager`, systems and handler an `AppBase` app needs, and loading and playing a first sound.
+- [Audio Assets](https://developer.playcanvas.com/user-manual/audio/audio-assets.md): Formats, the memory a decoded sound uses, when audio loads, seamless loops, long music and audio sprites.
+- [Playing Sounds](https://developer.playcanvas.com/user-manual/audio/playing-sounds.md): Slots: `play`, `pause`, `resume` and `stop`, looping, `overlap` for one-shots, `startTime` and `duration`, volume, pitch and `autoPlay`.
+- [Controlling Playback](https://developer.playcanvas.com/user-manual/audio/controlling-playback.md): The `SoundInstance` that `play()` returns: seeking with `currentTime`, the `play`, `pause`, `resume`, `stop` and `end` events, fades and crossfades.
+- [Positional Audio](https://developer.playcanvas.com/user-manual/audio/positional-audio.md): The `positional` setting, the `audiolistener` component and which one is used, the linear, inverse and exponential distance models, and panning.
+- [Volume and Mixing](https://developer.playcanvas.com/user-manual/audio/volume-and-mixing.md): Master volume with `app.systems.sound.volume`, muting, groups of sounds, ducking and pausing all audio.
+- [Effects and Analysis](https://developer.playcanvas.com/user-manual/audio/effects.md): Web Audio nodes on a slot with `setExternalNodes`: filters, echo, reverb, compression, and an `AnalyserNode` for visualizers.
+- [Autoplay and User Gestures](https://developer.playcanvas.com/user-manual/audio/autoplay.md): Why audio is locked until the first click, what happens to sounds played before it, and start screens and keyboard unlocks.
+- [Troubleshooting](https://developer.playcanvas.com/user-manual/audio/troubleshooting.md): Causes of silence, sounds that do not fade or pan, sounds that cut each other off, late or gapped playback, and memory use.
+
+## User interface
+
+- [User Interface](https://developer.playcanvas.com/user-manual/user-interface.md): Choosing between in-canvas UI, built from screen and element components, and HTML and CSS, and the components that interfaces are built from.
+- [Getting Started](https://developer.playcanvas.com/user-manual/user-interface/user-interface-basics.md): Setting up an application for UI and building a first interface, a panel with a label and a button, how the parts fit together and how each surface names them.
+- [Screens](https://developer.playcanvas.com/user-manual/user-interface/screens.md): Screen-space and world-space screens, reference resolution and Blend scaling, scale mode None and the pixel ratio, and responsive layouts.
+- [Elements](https://developer.playcanvas.com/user-manual/user-interface/elements.md): Element types, anchors, pivots, split anchors and margins, sizes, group elements and reading an element's bounds.
+- [Layout Groups](https://developer.playcanvas.com/user-manual/user-interface/layout-groups.md): Arranging children in rows, columns and grids with spacing, padding, fitting and wrapping, and layout children.
+- [Safe Areas](https://developer.playcanvas.com/user-manual/user-interface/safe-area.md): Keeping an interface clear of notches and rounded corners with the browser's `env(safe-area-inset-*)` values.
+- [Image Elements](https://developer.playcanvas.com/user-manual/user-interface/image-elements.md): Colors, textures and fit modes, sprites, 9-sliced and tiled panels, rendering 3D into an image and custom materials.
+- [Masks](https://developer.playcanvas.com/user-manual/user-interface/masks.md): Clipping children to a rectangle or a shape, nested masks, and masks' layers, input and cost.
+- [Text Elements](https://developer.playcanvas.com/user-manual/user-interface/text-elements.md): Size, spacing and alignment, wrapping and line limits, shrinking to fit, markup, outlines and shadows, and revealing text.
+- [Fonts](https://developer.playcanvas.com/user-manual/user-interface/fonts.md): Creating the MSDF font assets that text elements need, in the Editor or with font-tools, choosing their characters, and emoji.
+- [Localization](https://developer.playcanvas.com/user-manual/user-interface/localization.md): Localization files and plural forms, choosing the locale, localized text elements, strings in scripts and fonts per language.
+- [Input](https://developer.playcanvas.com/user-manual/user-interface/input.md): Enabling element input with `ElementInput`, mouse, touch and XR events, bubbling, hit testing and keeping UI clicks from game input.
+- [Buttons](https://developer.playcanvas.com/user-manual/user-interface/buttons.md): The button component, tint and sprite transitions, button events and states, hit padding and disabling buttons.
+- [Scroll Views](https://developer.playcanvas.com/user-manual/user-interface/scroll-views.md): Scrolling content by dragging, with the mouse wheel and with scrollbars, bouncing and friction, sizing the content and scrolling from code.
+- [Common Widgets](https://developer.playcanvas.com/user-manual/user-interface/common-widgets.md): Recipes for progress bars, sliders, toggles, dialogs, tooltips, dynamic lists, drag and drop, text fields and animated UI.
+- [World-Space UI](https://developer.playcanvas.com/user-manual/user-interface/world-space-ui.md): Interfaces in the 3D scene, sized in meters, facing the camera, and labels over characters placed with `worldToScreen`.
+- [UI in XR](https://developer.playcanvas.com/user-manual/user-interface/xr.md): World-space panels in VR and AR, pointing and selecting with controllers and hands, and the `XrMenu` script.
+- [HTML and CSS](https://developer.playcanvas.com/user-manual/user-interface/html-and-css.md): HTML overlays on each surface, keeping their input away from the game, and placing HTML over 3D points and elements.
+- [Draw Order and Performance](https://developer.playcanvas.com/user-manual/user-interface/draw-order-and-performance.md): The UI layer, draw order and screen priority, cameras and post-processing, batching, text updates and culling.
+- [Troubleshooting](https://developer.playcanvas.com/user-manual/user-interface/troubleshooting.md): Causes and fixes for invisible text, ignored clicks, unchanging buttons, wrong sizes, empty masks and other common problems.
+
+## XR
+
+- [XR](https://developer.playcanvas.com/user-manual/xr.md): How XR works, and the engine's XR scripts.
+- [Getting Started](https://developer.playcanvas.com/user-manual/xr/using-webxr.md): Setup, and a first VR scene.
+- [Sessions](https://developer.playcanvas.com/user-manual/xr/sessions.md): `startXr`, reference spaces and the rig.
+- [Input Sources](https://developer.playcanvas.com/user-manual/xr/input-sources.md): Rays, select and squeeze.
+- [Controllers](https://developer.playcanvas.com/user-manual/xr/controllers.md): Grip pose, models, buttons and haptics.
+- [Hand Tracking](https://developer.playcanvas.com/user-manual/xr/hand-tracking.md): Joints and gestures.
+- [Pointing and Grabbing](https://developer.playcanvas.com/user-manual/xr/pointing-and-grabbing.md): Picking, grabbing and throwing.
+- [Locomotion](https://developer.playcanvas.com/user-manual/xr/locomotion.md): `XrNavigation` teleporting and turning.
+- [AR](https://developer.playcanvas.com/user-manual/xr/ar.md): Hit testing, anchors, planes, meshes and depth.
+- [Performance](https://developer.playcanvas.com/user-manual/xr/optimizing-webxr.md): Resolution, foveation and frame rate.
+- [Testing and Debugging](https://developer.playcanvas.com/user-manual/xr/testing.md): Emulators and devices.
+- [Platforms](https://developer.playcanvas.com/user-manual/xr/platforms.md): Devices and their XR features.
+- [Troubleshooting](https://developer.playcanvas.com/user-manual/xr/troubleshooting.md): Common XR problems.
+
+## Debugging and Optimization
+
+- [Debugging and Optimization](https://developer.playcanvas.com/user-manual/optimization.md): Which tool to use to debug and profile an application, and the goals of optimizing it.
+- [Inspector Performance](https://developer.playcanvas.com/user-manual/optimization/inspector-performance.md): Recording frames with the Inspector: frame, CPU, GPU and script times, loading and the start of the application, counters, and each frame on a timeline.
+- [General Guidelines](https://developer.playcanvas.com/user-manual/optimization/guidelines.md): Tuning scripts, draw calls, batching, shaders, lighting, textures and post effects.
+- [Optimizing Load Time](https://developer.playcanvas.com/user-manual/optimization/load-time.md): Image formats, texture sizes, preloading, asset audits, compression and staged loading.
+- [Texture Compression](https://developer.playcanvas.com/user-manual/optimization/texture-compression.md): Reducing GPU memory and download size with Basis compressed textures.
+- [MiniStats](https://developer.playcanvas.com/user-manual/optimization/mini-stats.md): An on-screen overlay of draw calls, frame time, and CPU and GPU timings.
+- [GPU Profiling](https://developer.playcanvas.com/user-manual/optimization/gpu-profiling.md): Capturing WebGL and WebGPU frames with native GPU profilers.
+- [Device Pixel Ratio](https://developer.playcanvas.com/user-manual/optimization/runtime-devicepixelratio.md): Trading sharpness for fill rate with `maxPixelRatio`.
+
+## Publishing
+
+- [Publishing](https://developer.playcanvas.com/user-manual/publishing.md): Making a build from any authoring surface, and where to publish it.
+- [Web Hosting](https://developer.playcanvas.com/user-manual/publishing/web-hosting.md): Testing a build locally, Vite's `base: './'`, server settings, and `app.assets.prefix` for a CDN.
+- [Embedding in a Web Page](https://developer.playcanvas.com/user-manual/publishing/embedding.md): Iframe permissions and `postMessage` in both directions.
+
+## API reference
+
+- [Engine API reference](https://api.playcanvas.com/engine/llms.txt): Every engine class, with pages at `https://api.playcanvas.com/engine/classes/<ClassName>.md`. When the package is installed, `node_modules/playcanvas/build/playcanvas.d.ts` has the same documentation for the exact installed version.
+- [AppBase](https://api.playcanvas.com/engine/classes/AppBase.md): The application, with the component systems and resource handlers you register through `AppOptions`.
+- [Application](https://api.playcanvas.com/engine/classes/Application.md): The subclass of `AppBase` that registers everything, which some of the manual's examples still use.
+- [Entity](https://api.playcanvas.com/engine/classes/Entity.md): A node of the scene graph that components attach to, with transform methods.
+- [Script](https://api.playcanvas.com/engine/classes/Script.md): The base class of ESM scripts.
+- [Asset](https://api.playcanvas.com/engine/classes/Asset.md): A loadable resource such as a model, texture, splat or script.
+- [AssetListLoader](https://api.playcanvas.com/engine/classes/AssetListLoader.md): Loads a list of assets and calls back once all of them are ready.
+- [AssetRegistry](https://api.playcanvas.com/engine/classes/AssetRegistry.md): Finds and loads assets at runtime, as `app.assets`.
+- [CameraComponent](https://api.playcanvas.com/engine/classes/CameraComponent.md): Renders the scene from its entity's viewpoint.
+- [LightComponent](https://api.playcanvas.com/engine/classes/LightComponent.md): A directional, omni or spot light.
+- [RenderComponent](https://api.playcanvas.com/engine/classes/RenderComponent.md): Renders meshes, from primitive shapes to loaded models.
+- [GSplatComponent](https://api.playcanvas.com/engine/classes/GSplatComponent.md): Renders 3D Gaussian splats.
+- [RigidBodyComponent](https://api.playcanvas.com/engine/classes/RigidBodyComponent.md): A static, dynamic or kinematic physics body.
+- [CollisionComponent](https://api.playcanvas.com/engine/classes/CollisionComponent.md): A collision shape, for rigid bodies and triggers.
+- [AnimComponent](https://api.playcanvas.com/engine/classes/AnimComponent.md): Plays and blends animations through an animstategraph.
+- [SoundComponent](https://api.playcanvas.com/engine/classes/SoundComponent.md): Positional and non-positional audio.
+- [ScreenComponent](https://api.playcanvas.com/engine/classes/ScreenComponent.md): The root of a screen-space or world-space user interface.
+- [ElementComponent](https://api.playcanvas.com/engine/classes/ElementComponent.md): An image, text or group element of a user interface.
+- [StandardMaterial](https://api.playcanvas.com/engine/classes/StandardMaterial.md): The default physically based material.
+- [ShaderMaterial](https://api.playcanvas.com/engine/classes/ShaderMaterial.md): A material with custom GLSL and WGSL shaders.
+- [CameraFrame](https://api.playcanvas.com/engine/classes/CameraFrame.md): The HDR post-processing stack of a camera.
+- [Texture](https://api.playcanvas.com/engine/classes/Texture.md): A GPU texture.
+- [GraphicsDevice](https://api.playcanvas.com/engine/classes/GraphicsDevice.md): The WebGL2 or WebGPU rendering device.
+- [Vec3](https://api.playcanvas.com/engine/classes/Vec3.md), [Quat](https://api.playcanvas.com/engine/classes/Quat.md) and [Color](https://api.playcanvas.com/engine/classes/Color.md): Vectors, rotations and colors.
+- [Mouse](https://api.playcanvas.com/engine/classes/Mouse.md), [Keyboard](https://api.playcanvas.com/engine/classes/Keyboard.md) and [TouchDevice](https://api.playcanvas.com/engine/classes/TouchDevice.md): Input devices, available as `app.mouse`, `app.keyboard` and `app.touch` when passed to the application.
+- [XrManager](https://api.playcanvas.com/engine/classes/XrManager.md): Starts and manages WebXR sessions, as `app.xr`.
+
+## Examples and scripts
+
+- [Engine Examples Browser](https://playcanvas.com/examples): Hundreds of live examples by category, including animation, cameras, compute, Gaussian splatting, graphics, input, loaders, materials, physics, shaders, sound, user interface and XR. The source of each is at `https://github.com/playcanvas/engine/blob/main/examples/src/examples/<category>/<name>/example.mjs`, next to the files it imports: read it and port what you need rather than importing it.
+- [Engine scripts](https://github.com/playcanvas/engine/tree/main/scripts/esm): Production `Script` classes shipped in the npm package under `playcanvas/scripts/esm/`: camera controls, first- and third-person controllers, CameraFrame post-processing, planar reflections, a shadow catcher, a reference grid, a procedural sky, annotations, XR helpers and Gaussian splat effects.
+
+## Optional
+
+- [All pages of this index in one file](https://developer.playcanvas.com/user-manual/engine/llms-full.txt): 267 pages (2081 KB), for downloading and searching rather than reading into context.
+- [PlayCanvas Engine](https://developer.playcanvas.com/user-manual/engine.md)
+- [Versioning and Releases](https://developer.playcanvas.com/user-manual/engine/versioning.md)
+- [Assets](https://developer.playcanvas.com/user-manual/assets.md)
+- [Preloading](https://developer.playcanvas.com/user-manual/assets/preloading.md)
+- [Importing 3D Models](https://developer.playcanvas.com/user-manual/assets/models.md)
+- [Exporting Assets](https://developer.playcanvas.com/user-manual/assets/models/exporting.md)
+- [Units](https://developer.playcanvas.com/user-manual/assets/models/units.md)
+- [Finding Assets](https://developer.playcanvas.com/user-manual/assets/finding.md)
+- [Scripting](https://developer.playcanvas.com/user-manual/scripting.md)
+- [Getting Started](https://developer.playcanvas.com/user-manual/scripting/getting-started.md)
+- [Script Attributes](https://developer.playcanvas.com/user-manual/scripting/script-attributes.md)
+- [Classic Reference](https://developer.playcanvas.com/user-manual/scripting/script-attributes/classic.md)
+- [Projection](https://developer.playcanvas.com/user-manual/graphics/cameras/projection.md)
+- [Clearing](https://developer.playcanvas.com/user-manual/graphics/cameras/clearing.md)
+- [Depth Layer](https://developer.playcanvas.com/user-manual/graphics/cameras/depth-layer.md)
+- [Lighting](https://developer.playcanvas.com/user-manual/graphics/lighting.md)
+- [Lightmapping](https://developer.playcanvas.com/user-manual/graphics/lighting/lightmapping.md)
+- [Ambient Occlusion](https://developer.playcanvas.com/user-manual/graphics/lighting/ambient-occlusion.md)
+- [Parallax Mapping](https://developer.playcanvas.com/user-manual/graphics/physical-rendering/parallax-mapping.md)
+- [Environment Lighting](https://developer.playcanvas.com/user-manual/graphics/physical-rendering/environment-lighting.md)
+- [Textures](https://developer.playcanvas.com/user-manual/graphics/textures.md)
+- [HDR Rendering](https://developer.playcanvas.com/user-manual/graphics/linear-workflow/hdr-rendering.md)
+- [WGSL Reflection](https://developer.playcanvas.com/user-manual/graphics/shaders/wgsl-reflection.md)
+- [WGSL Capabilities](https://developer.playcanvas.com/user-manual/graphics/shaders/wgsl-capabilities.md)
+- [WGSL Vertex and Fragment Shaders](https://developer.playcanvas.com/user-manual/graphics/shaders/wgsl-vertex-fragment-shaders.md)
+- [Built-in Shader Uniforms](https://developer.playcanvas.com/user-manual/graphics/shaders/built-in-uniforms.md)
+- [Shader Parameters](https://developer.playcanvas.com/user-manual/graphics/shaders/shader-parameters.md)
+- [Compute Shaders Advanced](https://developer.playcanvas.com/user-manual/graphics/shaders/compute-shaders-advanced.md)
+- [Post Effects](https://developer.playcanvas.com/user-manual/graphics/posteffects.md)
+- [Volumetric Fog](https://developer.playcanvas.com/user-manual/graphics/posteffects/cameraframe/volumetric-fog.md)
+- [Legacy Post Effects](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy.md)
+- [Bloom Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/bloom.md)
+- [Brightness-Contrast Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/brightness_contrast.md)
+- [FXAA Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/fxaa.md)
+- [Hue-Saturation Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/hue_saturation.md)
+- [Sepia Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/sepia.md)
+- [Vignette Effect](https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/vignette.md)
+- [Advanced Rendering](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering.md)
+- [Rendering Without Entities](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/rendering-without-entities.md)
+- [Multi-Draw](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/multi-draw.md)
+- [Multiple Render Targets](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/multiple-render-targets.md)
+- [Frame Passes](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/frame-passes.md)
+- [Camera Passes](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/camera-passes.md)
+- [Render Passes](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/render-pass.md)
+- [Shader Quad Passes](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/render-pass-shader-quad.md)
+- [Rendering the Scene](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/render-pass-forward.md)
+- [Compute Passes](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/frame-graph/compute-pass.md)
+- [Dual-Source Blending](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/dual-source-blending.md)
+- [Indirect Drawing](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/indirect-drawing.md)
+- [Transform Feedback](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/transform-feedback.md)
+- [HTML-in-Canvas](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/html-in-canvas.md)
+- [Device Loss and Recovery](https://developer.playcanvas.com/user-manual/graphics/advanced-rendering/device-loss.md)
+- [What is Gaussian Splatting?](https://developer.playcanvas.com/user-manual/gaussian-splatting/what-is-gaussian-splatting.md)
+- [The PLY Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/ply.md)
+- [The SOG Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/sog.md)
+- [The SOG Format (Version 2)](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/sog-v2.md)
+- [The Streamed SOG Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/streamed-sog.md)
+- [The GLB Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/glb.md)
+- [The SPZ Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/spz.md)
+- [The LCC2 Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/lcc2.md)
+- [Creating Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/creating.md)
+- [Taking Photos](https://developer.playcanvas.com/user-manual/gaussian-splatting/creating/taking-photos.md)
+- [Recommended Tools](https://developer.playcanvas.com/user-manual/gaussian-splatting/creating/recommended-tools.md)
+- [Viewing Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/viewing.md)
+- [Editing and Publishing Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/editing.md)
+- [Splat Data Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture/splat-data-format.md)
+- [Work Buffer Format](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture/work-buffer-format.md)
+- [Work Buffer Rendering](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture/work-buffer-rendering.md)
+- [Splat Processing](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture/splat-processing.md)
+- [Renderers](https://developer.playcanvas.com/user-manual/gaussian-splatting/rendering-architecture/renderers.md)
+- [Building Splat-based Apps](https://developer.playcanvas.com/user-manual/gaussian-splatting/building.md)
+- [Your First Splat App](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/your-first-app.md)
+- [Using the Editor](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/your-first-app/editor.md)
+- [Using PlayCanvas React](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/your-first-app/react.md)
+- [Using Web Components](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/your-first-app/web-components.md)
+- [Fisheye Rendering](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/fisheye.md)
+- [Vertex Stage](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/custom-shaders/vertex.md)
+- [Fragment Stage](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/custom-shaders/fragment.md)
+- [Varying Streams](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/custom-shaders/varyings.md)
+- [Mesh to Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/procedural-splats/mesh.md)
+- [Image to Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/procedural-splats/image.md)
+- [Lines and Shapes](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/procedural-splats/lines.md)
+- [Text to Splats](https://developer.playcanvas.com/user-manual/gaussian-splatting/building/procedural-splats/text.md)
+- [Calling ammo.js Directly](https://developer.playcanvas.com/user-manual/physics/calling-ammo.md)
+- [Alternatives to ammo.js](https://developer.playcanvas.com/user-manual/physics/ammo-alternatives.md)
+- [2D](https://developer.playcanvas.com/user-manual/2D.md)
+- [Sprite Editor](https://developer.playcanvas.com/user-manual/2D/sprite-editor.md)
+- [9-slicing](https://developer.playcanvas.com/user-manual/2D/slicing.md)
+- [Using Texture Packers](https://developer.playcanvas.com/user-manual/2D/texture-packing.md)
+- [Hit Testing](https://developer.playcanvas.com/user-manual/xr/ar/hit-testing.md)
+- [Anchors](https://developer.playcanvas.com/user-manual/xr/ar/anchors.md)
+- [Plane Detection](https://developer.playcanvas.com/user-manual/xr/ar/plane-detection.md)
+- [Mesh Detection](https://developer.playcanvas.com/user-manual/xr/ar/mesh-detection.md)
+- [Depth Sensing](https://developer.playcanvas.com/user-manual/xr/ar/depth-sensing.md)
+- [Light Estimation](https://developer.playcanvas.com/user-manual/xr/ar/light-estimation.md)
+- [Camera Access](https://developer.playcanvas.com/user-manual/xr/ar/camera-color.md)
+- [Image Tracking](https://developer.playcanvas.com/user-manual/xr/ar/image-tracking.md)
+- [DOM Overlay](https://developer.playcanvas.com/user-manual/xr/ar/dom-overlay.md)
+- [Third-Party Frameworks](https://developer.playcanvas.com/user-manual/xr/ar/third-party-frameworks.md)
+- [Console Logging](https://developer.playcanvas.com/user-manual/debugging/console-logging.md)
+- [Browser Dev Tools](https://developer.playcanvas.com/user-manual/debugging/browser-dev-tools.md)
+- [Profiling with AppStats](https://developer.playcanvas.com/user-manual/optimization/app-stats.md)
+- [Optimize Scene Format](https://developer.playcanvas.com/user-manual/optimization/optimizing-scene-format.md)
+- [Troubleshooting Performance](https://developer.playcanvas.com/user-manual/optimization/troubleshooting-performance.md)
+- [Publishing on itch.io](https://developer.playcanvas.com/user-manual/publishing/itch-io.md)
+- [Publishing on CrazyGames](https://developer.playcanvas.com/user-manual/publishing/crazygames.md)
+- [Publishing on Wavedash](https://developer.playcanvas.com/user-manual/publishing/wavedash.md)
+- [Publishing on heyVR](https://developer.playcanvas.com/user-manual/publishing/heyvr.md)
+- [Snapchat Web Lenses](https://developer.playcanvas.com/user-manual/publishing/snapchat-web-lenses.md)
+- [Mobile Apps](https://developer.playcanvas.com/user-manual/publishing/mobile.md)
+- [Desktop Apps](https://developer.playcanvas.com/user-manual/publishing/desktop.md)
